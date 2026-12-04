@@ -62,6 +62,7 @@ Your machine has to join the mesh between the first two playbooks. `01-mesh.yaml
 | Playbook | Role | Hosts | What it does |
 | --- | --- | --- | --- |
 | `01-mesh.yaml` | `connection` | all | Works out how to reach each host: over WireGuard, otherwise the public IP, otherwise the provider's default user on a new VPS |
+| | `host_firewall` | all | Turns off firewalld and ufw, so every node filters traffic the same way: with Cilium's host firewall and the provider's |
 | | `admin_user`, `ssh_hardening` | all | Creates the admin user with your key and passwordless sudo; sets up Fail2Ban, turns off root login, and allows keys only |
 | | `wireguard` | `k8s_nodes` | Builds the mesh, and writes client configs for extra peers to `generated/` |
 | | `connection` (mesh) | `k8s_nodes` | Lists the nodes your machine can't reach over WireGuard yet |

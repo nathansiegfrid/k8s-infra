@@ -1,0 +1,20 @@
+---
+# Cilium's host firewall and the provider's firewall guard every node. An OS
+# firewall on only some nodes would drop cluster traffic the others let through.
+
+- name: Read installed services
+  ansible.builtin.service_facts:
+
+# Leaves nftables.service alone: stopping it flushes every rule, Cilium's too.
+- name: Turn off the host firewall
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop:
+    - firewalld # Oracle Linux
+    - ufw # Ubuntu
+  # service_facts also lists units that are only referenced by other units
+  # (e.g. firewalld.service via Fail2Ban's After=), with status "not-found".
+  # Skip those so we only act on units that are actually installed.
+  when: ansible_facts['services'][item ~ '.service']['status'] | default('not-found') != 'not-found'

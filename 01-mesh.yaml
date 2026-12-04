@@ -10,6 +10,15 @@
   roles:
     - connection
 
+# Must run before Fail2Ban starts. On Oracle Linux, the EPEL fail2ban unit is
+# PartOf=firewalld.service, so stopping firewalld afterward would take
+# Fail2Ban down with it.
+- name: Turn off the host firewall
+  hosts: all
+  become: true
+  roles:
+    - host_firewall
+
 - name: Secure SSH access
   hosts: all
   become: true
