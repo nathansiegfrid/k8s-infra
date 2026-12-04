@@ -23,7 +23,7 @@
   run_once: true
   any_errors_fatal: true
 
-- name: Install WireGuard
+- name: Install WireGuard (Debian)
   ansible.builtin.apt:
     name:
       - iptables
@@ -31,6 +31,16 @@
       - wireguard-tools
     state: present
     update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+# Oracle Linux's UEK kernel has the WireGuard module built in.
+- name: Install WireGuard (RedHat)
+  ansible.builtin.dnf:
+    name:
+      - iptables-nft
+      - wireguard-tools
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
 
 - name: Load WireGuard kernel module
   community.general.modprobe:

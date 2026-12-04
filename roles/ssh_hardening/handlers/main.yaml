@@ -12,3 +12,4 @@
   loop:
     - ssh # Debian
     - ssh.socket # Ubuntu
+    - sshd # Oracle Linux

@@ -6,7 +6,7 @@
   ansible.builtin.user:
     name: "{{ ssh_user }}"
     shell: /bin/bash
-    groups: sudo
+    groups: "{{ 'wheel' if ansible_facts['os_family'] == 'RedHat' else 'sudo' }}"
     append: true
 
 - name: Authorize SSH public key

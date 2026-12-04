@@ -1,13 +1,24 @@
 ---
 # Fail2Ban against brute-force attempts; no root login, keys only.
 
-- name: Install Fail2Ban
+- name: Install Fail2Ban (Debian)
   ansible.builtin.apt:
     name:
       - python3-systemd # Fail2Ban's systemd backend
       - fail2ban
     state: present
     update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+# Oracle Linux ships Fail2Ban in its EPEL repo, which is off by default.
+- name: Install Fail2Ban (RedHat)
+  ansible.builtin.dnf:
+    name:
+      - python3-systemd
+      - fail2ban
+    state: present
+    enablerepo: "ol{{ ansible_facts['distribution_major_version'] }}_developer_EPEL"
+  when: ansible_facts['os_family'] == 'RedHat'
 
 - name: Write Fail2Ban SSH jail config
   ansible.builtin.copy:
