@@ -4,6 +4,10 @@
 # https://docs.rke2.io/install/configuration
 
 profile: cis
+{% if ansible_facts['os_family'] == 'RedHat' %}
+# Debian confines pods with AppArmor, Oracle Linux with SELinux.
+selinux: true
+{% endif %}
 
 node-name: {{ inventory_hostname }}
 node-ip: {{ node_private_ip }}

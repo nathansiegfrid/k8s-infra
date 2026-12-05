@@ -3,6 +3,32 @@
 # decide when: install.yaml and etcd_restore.yaml when RKE2 isn't installed,
 # rolling_update.yaml when the running version differs.
 
+# On Oracle Linux, SELinux is enforcing, so RKE2 installs its SELinux policy
+# package (rke2-selinux) to confine pods. That policy expects RKE2's binaries
+# in specific locations, so the install script applies the correct SELinux
+# labels to the files it puts under /usr/local.
+- name: Add Rancher's RPM signing key (RedHat)
+  ansible.builtin.rpm_key:
+    key: https://rpm.rancher.io/public.key
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Add Rancher's RKE2 common repo (RedHat)
+  ansible.builtin.yum_repository:
+    name: rancher-rke2-common
+    description: Rancher RKE2 common packages
+    baseurl: "https://rpm.rancher.io/rke2/stable/common/centos/{{ ansible_facts['distribution_major_version'] }}/noarch"
+    gpgcheck: true
+    gpgkey: https://rpm.rancher.io/public.key
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Install RKE2's SELinux policy (RedHat)
+  ansible.builtin.dnf:
+    name:
+      - container-selinux
+      - rke2-selinux
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
+
 # The script from the rke2_version tag, not get.rke2.io, which serves
 # whatever is on master when the node installs.
 - name: Download RKE2 install script
@@ -17,6 +43,10 @@
   ansible.builtin.command:
     cmd: /var/tmp/rke2.sh
   environment:
+    # The script picks RPMs on Oracle Linux, which dnf would upgrade past
+    # rke2_version. The tarball keeps RKE2 pinned, and in /usr/local on
+    # every node. Its SELinux policy comes from the rke2-selinux task above.
+    INSTALL_RKE2_METHOD: tar
     INSTALL_RKE2_VERSION: "{{ rke2_version }}"
     INSTALL_RKE2_TYPE: "{{ rke2_type }}"
   changed_when: true
