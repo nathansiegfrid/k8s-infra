@@ -37,27 +37,56 @@
 - name: Upgrade a new node before Kubernetes
   when: not node_baseline_rke2.stat.exists
   block:
-    - name: Upgrade all packages
+    - name: Upgrade all packages (Debian)
       ansible.builtin.apt:
         upgrade: dist
         update_cache: true
+      when: ansible_facts['os_family'] == 'Debian'
 
-    - name: Check if OS reports reboot required
+    - name: Upgrade all packages (RedHat)
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        update_cache: true
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Check if OS reports reboot required (Debian)
       ansible.builtin.stat:
         path: /var/run/reboot-required
       register: node_baseline_reboot_file
       changed_when: node_baseline_reboot_file.stat.exists
       notify: Reboot
+      when: ansible_facts['os_family'] == 'Debian'
 
-- name: Install cluster dependencies
+    # needs-restarting exits 1 when the kernel or core libraries changed since boot.
+    - name: Check if OS reports reboot required (RedHat)
+      ansible.builtin.command:
+        cmd: needs-restarting -r
+      register: node_baseline_reboot_check
+      changed_when: node_baseline_reboot_check.rc == 1
+      failed_when: node_baseline_reboot_check.rc > 1
+      check_mode: false
+      notify: Reboot
+      when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Install cluster dependencies (Debian)
   ansible.builtin.apt:
     name:
       - chrony # NTP time sync
       - nfs-common # NFS-based volumes
     state: present
     update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
 
-# nfs-common pulls in rpcbind, which listens on port 111 on every address.
+- name: Install cluster dependencies (RedHat)
+  ansible.builtin.dnf:
+    name:
+      - chrony
+      - nfs-utils
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
+
+# nfs-common and nfs-utils pull in rpcbind, which listens on port 111 on every address.
 # Only NFSv3 needs it, NFSv4 doesn't. The socket goes first, or it starts
 # the service again.
 - name: Disable rpcbind
@@ -70,16 +99,18 @@
     - rpcbind.socket
     - rpcbind.service
 
+# Oracle Linux names the service chronyd, and Debian's chrony.service
+# answers to that name too.
 - name: Enable and start chrony
   ansible.builtin.systemd_service:
-    name: chrony
+    name: chronyd
     state: started
     enabled: true
 
 - name: Configure chrony (NTP)
   ansible.builtin.template:
     src: chrony.conf.j2
-    dest: /etc/chrony/chrony.conf
+    dest: "{{ '/etc/chrony.conf' if ansible_facts['os_family'] == 'RedHat' else '/etc/chrony/chrony.conf' }}"
     owner: root
     group: root
     mode: "0644"
