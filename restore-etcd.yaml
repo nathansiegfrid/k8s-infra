@@ -42,7 +42,6 @@
 
   tasks:
     - name: Mark the worker for a reboot
-      ansible.builtin.file:
-        path: /var/run/reboot-required
-        state: touch
-        mode: "0644"
+      ansible.builtin.include_role:
+        name: reboot_marker
+        tasks_from: mark

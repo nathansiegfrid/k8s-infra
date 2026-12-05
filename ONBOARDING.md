@@ -45,6 +45,7 @@ flowchart LR
 | Hosts, SSH access, WireGuard peers | k8s-infra | `ansible-playbook 01-mesh.yaml` |
 | A new node | k8s-infra | `ansible-playbook 01-mesh.yaml`, import the new client config, then `ansible-playbook 02-cluster.yaml` |
 | RKE2's version or config, OS packages | k8s-infra | `ansible-playbook upgrade.yaml`, which drains and reboots one node at a time |
+| A reboot, without other changes | — | `ansible-playbook mark-reboot.yaml`, then `ansible-playbook upgrade.yaml` |
 | The deploy key or the cluster's age key | k8s-infra's `secrets.sops.yaml` | `ansible-playbook 03-flux.yaml`, which updates the two Secrets |
 | Anything running on the cluster | k8s-fleet | Push to `main`; Flux applies it |
 | A tenant's workloads | The tenant's repository | Push; Flux applies it as that tenant |

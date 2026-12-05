@@ -20,6 +20,7 @@ VPSs from different providers share no private network, and each one is exposed 
 02-cluster.yaml     prepare the nodes and install RKE2, over WireGuard
 03-flux.yaml        bootstrap Flux from k8s-fleet, on the first master
 upgrade.yaml        RKE2 config, OS and RKE2 upgrades, one node at a time
+mark-reboot.yaml    mark nodes for upgrade.yaml to reboot
 restore-etcd.yaml   restore etcd from an S3 snapshot
 destroy.yaml        remove RKE2 from every node
 roles/              one role per concern, listed under "Building the cluster"
@@ -87,6 +88,10 @@ The Flux bootstrap clones k8s-fleet's `main` fresh on every run. It installs wha
 Change `rke2_version` or the RKE2 config, then run `ansible-playbook upgrade.yaml`. It works through one node at a time, masters first. It drains and reboots a node only if the node's RKE2 version or config changed, or the OS asks for a reboot. Each node has to be Ready before the next one starts, and every etcd member has to be Ready before a master goes down.
 
 [Renovate](https://docs.renovatebot.com/) opens a pull request for each new RKE2 version, one minor version at a time, because RKE2 can't skip a minor. Merging the pull request only changes the file, so you still have to run `upgrade.yaml`.
+
+### Reboot nodes
+
+Run `ansible-playbook mark-reboot.yaml`, then `ansible-playbook upgrade.yaml`. The first marks every node for a reboot, or only the nodes you pick with `--limit`. The second drains and reboots them one at a time, the same way it handles an OS update.
 
 ### Restore etcd
 

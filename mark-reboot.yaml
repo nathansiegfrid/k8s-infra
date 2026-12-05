@@ -1,0 +1,16 @@
+---
+# Mark nodes for a reboot, then run upgrade.yaml to drain and reboot them one
+# at a time. Marks every node unless --limit picks some.
+#
+#   ansible-playbook mark-reboot.yaml && ansible-playbook upgrade.yaml
+
+- name: Mark nodes for a reboot
+  hosts: k8s_nodes
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Mark the node for a reboot
+      ansible.builtin.include_role:
+        name: reboot_marker
+        tasks_from: mark
