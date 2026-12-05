@@ -1,0 +1,8 @@
+---
+# The reboot flag upgrade.yaml checks on every OS. /run is a tmpfs, so the
+# reboot clears it.
+- name: Mark the node for a reboot
+  ansible.builtin.file:
+    path: /var/run/reboot-required
+    state: touch
+    mode: "0644"

@@ -67,7 +67,7 @@ Your machine has to join the mesh between the first two playbooks. `01-mesh.yaml
 | | `wireguard` | `k8s_nodes` | Builds the mesh, and writes client configs for extra peers to `generated/` |
 | | `connection` (mesh) | `k8s_nodes` | Lists the nodes your machine can't reach over WireGuard yet |
 | `02-cluster.yaml` | `connection` (mesh) | `k8s_nodes` | Stops the run if your machine can't reach a node over WireGuard |
-| | `node_baseline` | `k8s_nodes` | Sets the hostname, timezone and NTP, turns off swap and rpcbind, and loads kernel modules and sysctls. Upgrades the OS, and reboots if it asks to, but only before RKE2 is installed |
+| | `node_baseline`, `reboot_marker` | `k8s_nodes` | Sets the hostname, timezone and NTP, turns off swap and rpcbind, and loads kernel modules and sysctls. Upgrades the OS, and reboots if it asks to, but only before RKE2 is installed |
 | | `rke2` | `k8s_nodes` | Installs RKE2 on nodes that don't run it yet: the first master, then the other masters, then the workers. On masters, it puts `kubectl`, `crictl` and `ctr` on the PATH and writes a kubeconfig for the admin user |
 | `03-flux.yaml` | `connection` (mesh) | first master | Stops the run if your machine can't reach it over WireGuard |
 | | `flux_bootstrap` | first master | Installs Helm, then Cilium and Flux Operator from k8s-fleet's files. Creates the deploy key and age key Secrets and the FluxInstance, then waits until Flux is Ready |

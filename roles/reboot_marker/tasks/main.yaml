@@ -1,0 +1,74 @@
+---
+# Installs the OS reboot-check tools, then creates /var/run/reboot-required
+# when the OS reports a pending reboot:
+#   - Red Hat: `needs-restarting -r` exits with 1
+#   - Debian: needrestart reports a pending kernel (KSTA 2 or 3) or
+#     microcode (UCSTA 2) update
+#
+# Using this file as a cross-distro reboot flag is our own convention.
+# Only Ubuntu creates this file natively.
+
+# Write the drop-in before apt runs so Ubuntu's preinstalled needrestart and a
+# fresh Debian install both use list-only mode immediately.
+- name: Configure needrestart for list-only mode (Debian)
+  when: ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Create needrestart drop-in directory
+      ansible.builtin.file:
+        path: /etc/needrestart/conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Set needrestart to list-only mode
+      ansible.builtin.copy:
+        content: "$nrconf{restart} = 'l';\n"
+        dest: /etc/needrestart/conf.d/99-list-only.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Install needrestart (Debian)
+  ansible.builtin.apt:
+    name: needrestart
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install dnf-utils (RedHat)
+  ansible.builtin.dnf:
+    name: dnf-utils
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
+
+# Batch mode prints status lines without restarting anything: KSTA 2/3 is a
+# pending kernel and UCSTA 2 is pending microcode. SVC lines only ask for a
+# service restart, not a reboot, so they don't count.
+- name: Check needrestart (Debian)
+  ansible.builtin.command:
+    cmd: needrestart -b
+  register: reboot_marker_debian
+  changed_when: false
+  # In check mode, a new node doesn't have needrestart installed yet.
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - not ansible_check_mode
+
+# needs-restarting exits 1 when the kernel or core libraries changed since boot.
+- name: Check needs-restarting (RedHat)
+  ansible.builtin.command:
+    cmd: needs-restarting -r
+  register: reboot_marker_redhat
+  changed_when: false
+  failed_when: reboot_marker_redhat.rc > 1
+  check_mode: false
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Mark the node for a reboot
+  ansible.builtin.include_tasks: mark.yaml
+  when: >-
+    reboot_marker_redhat.rc | default(0) == 1
+    or (reboot_marker_debian.stdout | default('')
+        is search('^NEEDRESTART-(KSTA: [23]|UCSTA: 2)', multiline=True))

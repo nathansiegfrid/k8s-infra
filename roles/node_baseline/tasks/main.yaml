@@ -50,24 +50,17 @@
         update_cache: true
       when: ansible_facts['os_family'] == 'RedHat'
 
-    - name: Check if OS reports reboot required (Debian)
+    - name: Check if the node needs a reboot
+      ansible.builtin.include_role:
+        name: reboot_marker
+
+    # Set by the reboot_marker role.
+    - name: Check if OS reports reboot required
       ansible.builtin.stat:
         path: /var/run/reboot-required
       register: node_baseline_reboot_file
       changed_when: node_baseline_reboot_file.stat.exists
       notify: Reboot
-      when: ansible_facts['os_family'] == 'Debian'
-
-    # needs-restarting exits 1 when the kernel or core libraries changed since boot.
-    - name: Check if OS reports reboot required (RedHat)
-      ansible.builtin.command:
-        cmd: needs-restarting -r
-      register: node_baseline_reboot_check
-      changed_when: node_baseline_reboot_check.rc == 1
-      failed_when: node_baseline_reboot_check.rc > 1
-      check_mode: false
-      notify: Reboot
-      when: ansible_facts['os_family'] == 'RedHat'
 
 - name: Install cluster dependencies (Debian)
   ansible.builtin.apt:
