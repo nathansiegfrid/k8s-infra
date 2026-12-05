@@ -3,12 +3,11 @@ wireguard_interface: wg0
 wireguard_port: 51820
 # The mesh is 10.0.0.0/22: nodes in 10.0.0.0/24 and extra peers in 10.0.3.0/24.
 wireguard_prefix_length: 22
-# The mesh's tunnel MTU on every node: WireGuard's own default, a
-# 1500-byte path minus the 80 bytes WireGuard adds at most (over IPv6).
-# Set here rather than left to wg-quick, which derives it from each node's
-# NIC and, behind jumbo frames, would pick more than the internet path
-# between providers carries. Cilium's VXLAN runs inside it, at 1370.
-wireguard_mtu: 1420
+# Mesh tunnel MTU on every node.
+# The internet path between OCI and other providers carries about 1452 bytes,
+# and WireGuard adds 60 over IPv4, so the tunnel fits at most 1392. Pinned
+# because wg-quick derives it from the NIC and overshoots behind jumbo frames.
+wireguard_mtu: 1380
 # The tunnel MTU in admin machines' client configs. 1280, the smallest MTU
 # IPv6 allows, fits behind any connection a laptop is likely to be on, such
 # as a mobile or tethered one with a smaller path MTU than the nodes have.
