@@ -3,10 +3,13 @@
 ssh_default_user: root
 
 # The admin user created for every host, with sudo access.
-# SSH is restricted to this user and accepts only this key.
+# SSH is restricted to this user and accepts only the keys below. Unlisted keys
+# are removed on every run. To revoke a key, remove it from this list.
 # Password login disabled.
 ssh_user: nathan
-ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBMtOVpcJxiub8T3iGkaoNxnJjjQdr2x4U7rhLYs/qMK nathan@siegfrid.com"
+ssh_public_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJRCi/RbK3luXPYr1JyiS9ungtWj1E/Z4NUbmeAPu2Rm nathan@siegfrid.com"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBMtOVpcJxiub8T3iGkaoNxnJjjQdr2x4U7rhLYs/qMK nathan@siegfrid.com"
 
 # Connect over WireGuard as the admin user, as every playbook after
 # 01-mesh.yaml does. 01-mesh.yaml works out the right address and user for

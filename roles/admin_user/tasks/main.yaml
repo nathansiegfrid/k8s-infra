@@ -9,10 +9,19 @@
     groups: "{{ 'wheel' if ansible_facts['os_family'] == 'RedHat' else 'sudo' }}"
     append: true
 
-- name: Authorize SSH public key
+- name: Assert at least one SSH public key is set
+  ansible.builtin.assert:
+    that:
+      - ssh_public_keys | length > 0
+    fail_msg: ssh_public_keys is empty, which would lock the admin user out.
+    quiet: true
+
+# Exclusive: a key removed from ssh_public_keys is removed from the host too.
+- name: Authorize SSH public keys
   ansible.posix.authorized_key:
     user: "{{ ssh_user }}"
-    key: "{{ ssh_public_key }}"
+    key: "{{ ssh_public_keys | join('\n') }}"
+    exclusive: true
 
 - name: Grant passwordless sudo
   ansible.builtin.copy:
