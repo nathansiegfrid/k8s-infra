@@ -23,6 +23,20 @@
     insertafter: '^127\.0\.0\.1\s'
     state: present
 
+# On Oracle Cloud, a boot hook rewrites the hostname and /etc/hosts from the
+# instance's metadata. 3 keeps both, and still takes resolv.conf from Oracle.
+- name: Check for Oracle Cloud's hostname hook
+  ansible.builtin.stat:
+    path: /etc/oci-hostname.conf
+  register: node_baseline_oci_hostname
+
+- name: Keep the hostname and /etc/hosts on Oracle Cloud
+  ansible.builtin.lineinfile:
+    path: /etc/oci-hostname.conf
+    regexp: '^PRESERVE_HOSTINFO='
+    line: PRESERVE_HOSTINFO=3
+  when: node_baseline_oci_hostname.stat.exists
+
 - name: Set timezone
   community.general.timezone:
     name: "{{ node_baseline_timezone }}"
