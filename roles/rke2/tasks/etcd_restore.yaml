@@ -104,8 +104,9 @@
 
 - name: Run etcd cluster-reset restore from S3 snapshot
   ansible.builtin.shell:
+    # The full path, because sudo's PATH leaves out /usr/local/bin on Red Hat.
     cmd: >-
-      rke2 server --cluster-reset
+      /usr/local/bin/rke2 server --cluster-reset
       --cluster-reset-restore-path={{ rke2_etcd_snapshot_name | quote }}
       > {{ rke2_etcd_restore_log }} 2>&1
   register: rke2_etcd_restore
