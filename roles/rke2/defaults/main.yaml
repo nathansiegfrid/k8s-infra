@@ -25,9 +25,6 @@ rke2_cni: none
 rke2_ingress_controller: none
 rke2_disable_kube_proxy: true
 
-# Labels for this node, as `key=value`.
-rke2_node_labels: []
-
 rke2_disable_components:
   # Bundled Gateway API CRDs for RKE2's built-in CNI and ingress, both disabled above.
   # Disabled so its owner doesn't clash with the CRDs managed via GitOps.
@@ -38,10 +35,16 @@ rke2_cluster_cidr: 10.42.0.0/16
 rke2_service_cidr: 10.43.0.0/16
 rke2_cluster_dns: 10.43.0.10
 
+# Labels for this node, as `key=value`.
+rke2_node_labels: []
+
 rke2_config_dir: /etc/rancher/rke2
 rke2_data_dir: /var/lib/rancher/rke2
 rke2_bin_dir: /var/lib/rancher/rke2/bin
 rke2_kubeconfig: /etc/rancher/rke2/rke2.yaml
+
+# Host paths for local persistent volumes, labeled container_file_t on RedHat.
+rke2_local_storage_paths: []
 
 # How long a rolling update waits for each drain attempt before moving on.
 rke2_drain_timeout: 2m

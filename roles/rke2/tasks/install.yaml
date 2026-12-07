@@ -14,11 +14,12 @@
 - name: Set up a new node
   when: not rke2_binary.stat.exists
   block:
-    - name: Include config files
-      ansible.builtin.include_tasks: common_config_files.yaml
-
+    # Install RKE2 and rke2-selinux before creating directories that need container_file_t.
     - name: Include RKE2 install
       ansible.builtin.include_tasks: common_binary.yaml
+
+    - name: Include config files
+      ansible.builtin.include_tasks: common_config_files.yaml
 
     - name: Include CIS hardening
       ansible.builtin.include_tasks: common_cis_hardening.yaml

@@ -2,3 +2,7 @@
 rke2_node_labels:
   - siegfrid.org/public-gateway=true
   - siegfrid.org/private-gateway=true
+
+# Matches k8s-fleet's local-path-provisioner path.
+rke2_local_storage_paths:
+  - /opt/local-path-provisioner
