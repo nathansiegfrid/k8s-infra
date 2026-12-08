@@ -56,6 +56,32 @@
     replace: '#\1'
   notify: Restart SSH
 
+# Red Hat's DEFAULT crypto policy leaves SSH's post-quantum key exchange
+# out, so recorded sessions could be decrypted later. Its PQ module, in
+# RHEL 9.7 and later, adds it, for the OS's OpenSSL too. A policy other
+# than DEFAULT is someone's choice, so it's left alone.
+- name: Check for the post-quantum crypto policy module
+  ansible.builtin.stat:
+    path: /usr/share/crypto-policies/policies/modules/PQ.pmod
+  register: ssh_hardening_pq_module
+
+- name: Read the crypto policy
+  ansible.builtin.command:
+    cmd: update-crypto-policies --show
+  register: ssh_hardening_crypto_policy
+  changed_when: false
+  check_mode: false
+  when: ssh_hardening_pq_module.stat.exists
+
+- name: Add post-quantum key exchange to the crypto policy
+  ansible.builtin.command:
+    cmd: update-crypto-policies --set DEFAULT:PQ
+  changed_when: true
+  when:
+    - ssh_hardening_pq_module.stat.exists
+    - ssh_hardening_crypto_policy.stdout == 'DEFAULT'
+  notify: Restart SSH
+
 # `sshd -T` prints the settings sshd will use, from every file it reads. It
 # also fails on a broken config, before the handler restarts SSH with it.
 - name: Read the effective SSH settings
