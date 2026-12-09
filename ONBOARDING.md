@@ -126,5 +126,5 @@ The public parts: your age key goes in both `.sops.yaml` files, the cluster's ag
 	```
 
 	Every node should be `Ready`, and every Flux object `True` under `READY`. If only external-dns or the Gateway isn't, check the Cloudflare tokens.
-- [ ] Check the way back in: log in as root through the provider's web console on a master. The host firewall allows SSH only from the admin's primary machine, `10.0.3.1`, and from a master, kubectl can fix the policies. Hostinger's web console logs in over SSH, so it doesn't work without it.
+- [ ] Check the way back in: log in as root through the provider's web console on a master. The host firewall allows SSH only from the admin's machine, `10.0.3.3`, and from a master, kubectl can fix the policies. Hostinger's web console logs in over SSH, so it doesn't work without it.
 - [ ] Install the [Renovate GitHub App](https://github.com/apps/renovate) on k8s-infra and k8s-fleet.

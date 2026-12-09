@@ -9,7 +9,7 @@ Ansible playbooks that bootstrap an RKE2 cluster on Debian VPSs from different p
 VPSs from different providers share no private network, and each one is exposed to the internet through a public IP. So the cluster is built on top of a WireGuard mesh with SSH hardening:
 
 1. **Locked-down hosts.** Each host gets an admin user with your key and passwordless sudo. SSH accepts keys only and refuses root logins, and Fail2Ban runs on every host.
-2. **A WireGuard mesh.** Every node reaches every other node through an encrypted tunnel. Each node generates its own private key, which never leaves the node. The mesh uses `10.0.0.0/22`: nodes get addresses in `10.0.0.0/24`, and admin machines join as extra peers in `10.0.3.0/24`. Every later step connects over the mesh. Once k8s-fleet's host firewall is running, the Kubernetes API accepts connections from outside the cluster only from `10.0.3.0/24`, and SSH only from the admin's primary machine, `10.0.3.1`.
+2. **A WireGuard mesh.** Every node reaches every other node through an encrypted tunnel. Each node generates its own private key, which never leaves the node. The mesh uses `10.0.0.0/22`: nodes get addresses in `10.0.0.0/24`, and admin machines join as extra peers in `10.0.3.0/24`. Every later step connects over the mesh. Once k8s-fleet's host firewall is running, the Kubernetes API accepts connections from outside the cluster only from `10.0.3.0/24`, and SSH only from the admin's machine, `10.0.3.3`.
 3. **RKE2 with the CIS profile.** Pod Security `restricted` is the default outside `kube-system`, API audit logging is on, and the masters are tainted `NoSchedule`. etcd is snapshotted to S3-compatible storage every 6 hours, and snapshots are kept for 7 days.
 4. **Flux.** Cilium and Flux Operator are installed from k8s-fleet's own files, along with the two secrets Flux can't get from git. From there, k8s-fleet manages everything that runs on the cluster, including Cilium and Flux.
 
@@ -42,7 +42,7 @@ rke2_etcd_s3_access_key: <access key>
 rke2_etcd_s3_secret_key: <secret key>
 wireguard_extra_peers:
   - name: laptop
-    client_ip: 10.0.3.1
+    client_ip: 10.0.3.3
     public_key: <from `wg pubkey` on the laptop>
     private_key: <optional: the laptop's private key, written into its client config>
 flux_git_deploy_key: |

@@ -17,7 +17,7 @@ wireguard_dir: /etc/wireguard
 
 # Machines outside the cluster that join the mesh, such as an admin's laptop:
 # - name: laptop
-#   client_ip: 10.0.3.1
+#   client_ip: 10.0.3.3
 #   public_key: "<from `wg pubkey`>"
 #   private_key: "<optional: written into the client config>"
 #   mtu: <optional: defaults to 1280>
