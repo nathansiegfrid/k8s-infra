@@ -27,6 +27,8 @@ k8s_master_nodes:
       node_private_ip: 10.0.0.3
 
 k8s_worker_nodes:
+  children:
+    k8s_gateway_nodes:
   hosts:
     k8s-worker-01:
       node_public_ip: <PUBLIC_IP>
@@ -34,6 +36,13 @@ k8s_worker_nodes:
     k8s-worker-02:
       node_public_ip: <PUBLIC_IP>
       node_private_ip: 10.0.0.12
+
+# Workers in k8s_gateway_nodes are labeled to run k8s-fleet's Gateway pods.
+k8s_gateway_nodes:
+  hosts:
     k8s-worker-03:
       node_public_ip: <PUBLIC_IP>
       node_private_ip: 10.0.0.13
+    k8s-worker-04:
+      node_public_ip: <PUBLIC_IP>
+      node_private_ip: 10.0.0.14
