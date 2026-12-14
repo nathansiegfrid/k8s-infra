@@ -73,7 +73,7 @@ The public parts: your age key goes in both `.sops.yaml` files, the cluster's ag
 - [ ] SOPS and age: `brew install sops age`
 - [ ] WireGuard, to join the mesh
 - [ ] SSH access to k8s-fleet on GitHub: `03-flux.yaml` clones it
-- [ ] Optional, kubectl on your machine: copy `~/.kube/config` from a master. The masters already have kubectl and the admin user's kubeconfig.
+- [ ] kubectl and OpenSSL on your machine, for your own kubeconfig after the first build. The masters already have kubectl.
 - [ ] Optional, to run k8s-fleet's `scripts/validate.sh`: [kubeconform](https://github.com/yannh/kubeconform) and the [flux-operator CLI](https://github.com/controlplaneio-fluxcd/flux-operator/releases)
 
 ### Keys
@@ -118,7 +118,7 @@ The public parts: your age key goes in both `.sops.yaml` files, the cluster's ag
 - [ ] Run `ansible-playbook 01-mesh.yaml`. It ends by listing the nodes your machine can't reach over WireGuard yet.
 - [ ] If any are listed, import your client config from `generated/`, put your machine's private key in it, and bring the tunnel up. Check that every node answers, e.g. `ping 10.0.0.1`.
 - [ ] Run `ansible-playbook 02-cluster.yaml`, then `ansible-playbook 03-flux.yaml`. Each stops before changing anything if a node it needs doesn't answer over WireGuard.
-- [ ] Check the cluster, on a master or with your own kubeconfig:
+- [ ] Check the cluster, on a master:
 
 	```sh
 	kubectl get nodes
@@ -126,5 +126,8 @@ The public parts: your age key goes in both `.sops.yaml` files, the cluster's ag
 	```
 
 	Every node should be `Ready`, and every Flux object `True` under `READY`. If only external-dns or the Gateway isn't, check the Cloudflare tokens.
+- [ ] **Your kubeconfig.** Add your user, such as `admin-1`, to `subjects` in k8s-fleet's `policies/admin-access/cluster-admins.yaml` and push. Then run k8s-fleet's `scripts/admin-kubeconfig.sh admin-1`. It makes a key that never leaves your machine, gets a 90-day client certificate for it through a master, and adds both to `~/.kube/config`. It should end with `kubectl auth whoami` showing your user, in `system:authenticated` only. Run it again after 30 days to renew; until then it changes nothing.
+
+	Don't copy `/etc/rancher/rke2/rke2.yaml` from a master instead. Its user is in `system:masters`, which RBAC can't limit, and only a new cluster CA can revoke its certificate. It stays on the masters as the way back in.
 - [ ] Check the way back in: log in as root through the provider's web console on a master. The host firewall allows SSH only from the admin's machine, `10.0.3.3`, and from a master, kubectl can fix the policies. Hostinger's web console logs in over SSH, so it doesn't work without it.
 - [ ] Install the [Renovate GitHub App](https://github.com/apps/renovate) on k8s-infra and k8s-fleet.
