@@ -67,6 +67,35 @@
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers
 
+# Reads whether the node is cordoned, and whether it has the
+# siegfrid.org/drained-by-upgrade annotation. The playbook adds the
+# annotation before draining the node, and removes the annotation after
+# uncordoning the node.
+#
+# - If the node has the annotation, an earlier run drained the node and
+#   stopped before uncordoning it. This run uncordons the node, even when
+#   nothing needs upgrading and the Maintenance block is skipped.
+# - If the node is cordoned without the annotation, someone cordoned the node
+#   by hand. The node is still drained and rebooted when it needs to be, but
+#   stays cordoned.
+- name: Read the node's unschedulable flag and drained-by-upgrade annotation
+  ansible.builtin.command:
+    cmd: >-
+      {{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }}
+      get node {{ inventory_hostname }}
+      -o 'jsonpath={.spec.unschedulable},{.metadata.annotations.siegfrid\.org/drained-by-upgrade}'
+  delegate_to: "{{ rke2_first_server }}"
+  when: not ansible_check_mode
+  register: rke2_cordon
+  changed_when: false
+
+- name: Work out whether an upgrade or an admin cordoned the node
+  ansible.builtin.set_fact:
+    rke2_left_drained: "{{ rke2_cordon_state[1] == 'true' }}"
+    rke2_cordoned_by_hand: "{{ rke2_cordon_state[0] == 'true' and rke2_cordon_state[1] != 'true' }}"
+  vars:
+    rke2_cordon_state: "{{ (rke2_cordon.stdout | default(',')).split(',') }}"
+
 - name: Maintenance
   when: rke2_reboot_required | default(false)
   block:
@@ -82,6 +111,18 @@
         - rke2_type == 'server'
         - not ansible_check_mode
       changed_when: false
+
+    - name: Annotate the node with siegfrid.org/drained-by-upgrade
+      ansible.builtin.command:
+        cmd: >-
+          {{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }}
+          annotate node {{ inventory_hostname }}
+          siegfrid.org/drained-by-upgrade=true --overwrite
+      delegate_to: "{{ rke2_first_server }}"
+      when:
+        - not ansible_check_mode
+        - not rke2_cordoned_by_hand
+      changed_when: true
 
     - name: Drain node
       ansible.builtin.command:
@@ -113,6 +154,9 @@
       ansible.builtin.reboot:
         reboot_timeout: 600
 
+- name: Uncordon
+  when: rke2_reboot_required | default(false) or rke2_left_drained
+  block:
     - name: Include node status
       ansible.builtin.include_tasks: common_node_status.yaml
       vars:
@@ -122,5 +166,19 @@
       ansible.builtin.command:
         cmd: "{{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }} uncordon {{ inventory_hostname }}"
       delegate_to: "{{ rke2_first_server }}"
-      when: not ansible_check_mode
+      when:
+        - not ansible_check_mode
+        - not rke2_cordoned_by_hand
+      changed_when: true
+
+    - name: Remove the siegfrid.org/drained-by-upgrade annotation
+      ansible.builtin.command:
+        cmd: >-
+          {{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }}
+          annotate node {{ inventory_hostname }}
+          siegfrid.org/drained-by-upgrade-
+      delegate_to: "{{ rke2_first_server }}"
+      when:
+        - not ansible_check_mode
+        - not rke2_cordoned_by_hand
       changed_when: true
