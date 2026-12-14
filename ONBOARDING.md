@@ -82,11 +82,11 @@ The public parts: your age key goes in both `.sops.yaml` files, the cluster's ag
 
 	```sh
 	mkdir -p ~/Library/Application\ Support/sops/age
-	age-keygen -o ~/Library/Application\ Support/sops/age/keys.txt
+	age-keygen -pq -o ~/Library/Application\ Support/sops/age/keys.txt
 	```
 
-	Back it up somewhere safe: without it, no secret in either repository can be decrypted. Put its public key (`age-keygen -y <file>`) in both `.sops.yaml` files, then run `sops updatekeys` on every existing `*.sops.yaml`.
-- [ ] **The cluster's age key.** Run `age-keygen -o cluster.agekey`. Put its public key in k8s-fleet's `.sops.yaml`. The private key goes into k8s-infra's `secrets.sops.yaml` below; delete the file after that.
+	Back it up somewhere safe: without it, no secret in either repository can be decrypted. Put its public key (`age-keygen -y <file>`) in both `.sops.yaml` files, then re-encrypt every existing `*.sops.yaml` with `sops rotate -i --add-age <your public key> <file>`, which also gives the file a new data key.
+- [ ] **The cluster's age key.** Run `age-keygen -pq -o cluster.agekey`. Put its public key in k8s-fleet's `.sops.yaml`. The private key goes into k8s-infra's `secrets.sops.yaml` below; delete the file after that.
 - [ ] **The deploy key.** Run `ssh-keygen -t ed25519 -N '' -f k8s-fleet-deploy` and add the `.pub` to k8s-fleet as a read-only deploy key. The private key goes into k8s-infra's `secrets.sops.yaml`.
 
 ### k8s-fleet
