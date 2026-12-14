@@ -11,10 +11,14 @@
         name: rke2
         tasks_from: uninstall
 
-    # The uninstall leaves the WireGuard connection broken; a restart restores it.
-    - name: Restart WireGuard interface
+    - name: Enable wg-quick@wg0 so WireGuard starts at boot
       ansible.builtin.systemd_service:
         name: "wg-quick@{{ wireguard_interface | default('wg0') }}"
-        state: restarted
         enabled: true
-        daemon_reload: true
+
+    # Reboots the node and waits until it answers again, so nothing that
+    # RKE2's uninstall leaves behind, such as Cilium's network programs,
+    # carries over to the next cluster.
+    - name: Reboot the node
+      ansible.builtin.reboot:
+        reboot_timeout: 600
