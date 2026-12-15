@@ -81,3 +81,6 @@
 
 - name: Include node status
   ansible.builtin.include_tasks: common_node_status.yaml
+
+- name: Include node labels
+  ansible.builtin.include_tasks: common_node_labels.yaml

@@ -1,0 +1,57 @@
+---
+# Sets the node's labels under node-restriction.kubernetes.io/ to match
+# rke2_protected_node_labels, from the first server.
+#
+# NodeRestriction stops a kubelet from setting labels under this prefix on
+# its own Node object, so a node someone takes over can't add a label that
+# draws workloads such as the Gateways. The kubelet can't set these labels at
+# registration either, so they can't go in rke2_node_labels.
+#
+# The node loses any label under the prefix that rke2_protected_node_labels
+# doesn't list, such as when the node leaves k8s_gateway_nodes.
+- name: Check that only rke2_protected_node_labels holds node-restriction.kubernetes.io/ labels
+  ansible.builtin.assert:
+    that:
+      - rke2_protected_node_labels.keys() | reject('match', 'node-restriction\.kubernetes\.io/') | list | length == 0
+      - rke2_node_labels | select('match', 'node-restriction\.kubernetes\.io/') | list | length == 0
+    fail_msg: >-
+      Labels under node-restriction.kubernetes.io/ go in rke2_protected_node_labels,
+      and rke2_protected_node_labels holds only labels under that prefix.
+    quiet: true
+
+- name: Read the node's labels
+  ansible.builtin.command:
+    cmd: >-
+      {{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }}
+      get node {{ inventory_hostname }} -o json
+  delegate_to: "{{ rke2_first_server }}"
+  when: not ansible_check_mode
+  register: rke2_node_object
+  changed_when: false
+
+# Lists `key=value` for each label to add or change, and `key-` for each
+# label to remove. The list is empty when the node already matches.
+- name: Set the node's labels under node-restriction.kubernetes.io/
+  ansible.builtin.command:
+    cmd: >-
+      {{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }}
+      label node {{ inventory_hostname }} --overwrite {{ rke2_node_label_args }}
+  delegate_to: "{{ rke2_first_server }}"
+  when:
+    - not ansible_check_mode
+    - rke2_node_label_args | trim | length > 0
+  changed_when: true
+  vars:
+    rke2_node_protected_labels_now: >-
+      {{ (rke2_node_object.stdout | from_json).metadata.labels
+         | dict2items | selectattr('key', 'match', 'node-restriction\.kubernetes\.io/')
+         | items2dict }}
+    rke2_node_label_args: >-
+      {% for key, value in rke2_protected_node_labels.items()
+         if rke2_node_protected_labels_now.get(key) != value | string %}
+      {{ (key ~ '=' ~ value) | quote }}
+      {% endfor %}
+      {% for key in rke2_node_protected_labels_now
+         if key not in rke2_protected_node_labels %}
+      {{ (key ~ '-') | quote }}
+      {% endfor %}

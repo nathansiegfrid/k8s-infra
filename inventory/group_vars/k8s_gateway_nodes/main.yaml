@@ -1,5 +1,5 @@
 ---
 # Lets k8s-fleet's public and private Gateways run on these workers.
-rke2_node_labels:
-  - siegfrid.org/public-gateway=true
-  - siegfrid.org/private-gateway=true
+rke2_protected_node_labels:
+  node-restriction.kubernetes.io/public-gateway: "true"
+  node-restriction.kubernetes.io/private-gateway: "true"

@@ -182,3 +182,6 @@
         - not ansible_check_mode
         - not rke2_cordoned_by_hand
       changed_when: true
+
+- name: Include node labels
+  ansible.builtin.include_tasks: common_node_labels.yaml
