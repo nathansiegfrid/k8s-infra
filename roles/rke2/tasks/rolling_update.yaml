@@ -68,7 +68,7 @@
   ansible.builtin.meta: flush_handlers
 
 # Reads whether the node is cordoned, and whether it has the
-# siegfrid.org/drained-by-upgrade annotation. The playbook adds the
+# k8s-infra/drained-by-upgrade annotation. The playbook adds the
 # annotation before draining the node, and removes the annotation after
 # uncordoning the node.
 #
@@ -83,7 +83,7 @@
     cmd: >-
       {{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }}
       get node {{ inventory_hostname }}
-      -o 'jsonpath={.spec.unschedulable},{.metadata.annotations.siegfrid\.org/drained-by-upgrade}'
+      -o 'jsonpath={.spec.unschedulable},{.metadata.annotations.k8s-infra/drained-by-upgrade}'
   delegate_to: "{{ rke2_first_server }}"
   when: not ansible_check_mode
   register: rke2_cordon
@@ -112,12 +112,12 @@
         - not ansible_check_mode
       changed_when: false
 
-    - name: Annotate the node with siegfrid.org/drained-by-upgrade
+    - name: Annotate the node with k8s-infra/drained-by-upgrade
       ansible.builtin.command:
         cmd: >-
           {{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }}
           annotate node {{ inventory_hostname }}
-          siegfrid.org/drained-by-upgrade=true --overwrite
+          k8s-infra/drained-by-upgrade=true --overwrite
       delegate_to: "{{ rke2_first_server }}"
       when:
         - not ansible_check_mode
@@ -171,12 +171,12 @@
         - not rke2_cordoned_by_hand
       changed_when: true
 
-    - name: Remove the siegfrid.org/drained-by-upgrade annotation
+    - name: Remove the k8s-infra/drained-by-upgrade annotation
       ansible.builtin.command:
         cmd: >-
           {{ rke2_bin_dir }}/kubectl --kubeconfig {{ rke2_kubeconfig }}
           annotate node {{ inventory_hostname }}
-          siegfrid.org/drained-by-upgrade-
+          k8s-infra/drained-by-upgrade-
       delegate_to: "{{ rke2_first_server }}"
       when:
         - not ansible_check_mode
